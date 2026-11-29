@@ -1,8 +1,25 @@
 
-import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+import {
+  BrowserRouter,
+  Routes,
+  Route,
+  Navigate,
+} from "react-router-dom";
 
 import Login from "./pages/Login";
 import Register from "./pages/Register";
+import ProtectedRoute from "./components/ProtectedRoute";
+
+function Dashboard() {
+  return (
+    <div className="min-h-screen bg-gray-950 p-10 text-white">
+      <h1 className="text-3xl font-bold">PennyWise Dashboard</h1>
+      <p className="mt-3 text-gray-400">
+        Welcome to your personal finance dashboard.
+      </p>
+    </div>
+  );
+}
 
 function App() {
   return (
@@ -14,10 +31,10 @@ function App() {
 
         <Route path="/register" element={<Register />} />
 
-        <Route
-          path="/dashboard"
-          element={<h1 className="p-10 text-3xl font-bold">PennyWise Dashboard</h1>}
-        />
+        {/* Protected pages */}
+        <Route element={<ProtectedRoute />}>
+          <Route path="/dashboard" element={<Dashboard />} />
+        </Route>
 
         <Route path="*" element={<Navigate to="/login" replace />} />
       </Routes>
