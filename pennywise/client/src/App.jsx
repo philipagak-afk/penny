@@ -1,49 +1,27 @@
 
-import { useEffect, useState } from "react";
-import api from "./services/api";
+import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+
+import Login from "./pages/Login";
+import Register from "./pages/Register";
 
 function App() {
-  const [message, setMessage] = useState("");
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
-
-  useEffect(() => {
-    const fetchBackend = async () => {
-      try {
-        const response = await api.get("/test");
-
-        setMessage(response.data.message);
-      } catch (err) {
-        console.error("API Error:", err);
-
-        setError("Could not connect to PennyWise backend.");
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    fetchBackend();
-  }, []);
-
   return (
-    <div style={{
-      padding: "40px",
-      fontFamily: "Arial, sans-serif"
-    }}>
-      <h1>PennyWise</h1>
+    <BrowserRouter>
+      <Routes>
+        <Route path="/" element={<Navigate to="/login" replace />} />
 
-      <h2>Backend Connection Test</h2>
+        <Route path="/login" element={<Login />} />
 
-      {loading && <p>Connecting to backend...</p>}
+        <Route path="/register" element={<Register />} />
 
-      {error && <p style={{ color: "red" }}>{error}</p>}
+        <Route
+          path="/dashboard"
+          element={<h1 className="p-10 text-3xl font-bold">PennyWise Dashboard</h1>}
+        />
 
-      {message && (
-        <p style={{ color: "green" }}>
-          {message}
-        </p>
-      )}
-    </div>
+        <Route path="*" element={<Navigate to="/login" replace />} />
+      </Routes>
+    </BrowserRouter>
   );
 }
 
