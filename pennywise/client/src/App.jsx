@@ -10,6 +10,7 @@ import Login from "./pages/Login";
 import Register from "./pages/Register";
 import ProtectedRoute from "./components/ProtectedRoute";
 import Dashboard from "./pages/Dashboard";
+import Transactions from "./pages/Transactions";
 
 
 
@@ -26,6 +27,7 @@ function App() {
         {/* Protected pages */}
         <Route element={<ProtectedRoute />}>
           <Route path="/dashboard" element={<Dashboard />} />
+            <Route path="/transactions" element={<Transactions />} />
         </Route>
 
         <Route path="*" element={<Navigate to="/login" replace />} />
