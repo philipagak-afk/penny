@@ -1,9 +1,46 @@
 
+import { useState } from "react";
 import DashboardLayout from "../components/DashboardLayout";
 
 function Transactions() {
+  const [showForm, setShowForm] = useState(false);
+
+  const [formData, setFormData] = useState({
+    title: "",
+    amount: "",
+    type: "EXPENSE",
+    category: "",
+    description: "",
+    date: new Date().toISOString().split("T")[0],
+  });
+
+  const handleChange = (e) => {
+    setFormData({
+      ...formData,
+      [e.target.name]: e.target.value,
+    });
+  };
+
+  const handleSubmit = (e) => {
+    e.preventDefault();
+
+    console.log("Transaction details:", formData);
+
+    setFormData({
+      title: "",
+      amount: "",
+      type: "EXPENSE",
+      category: "",
+      description: "",
+      date: new Date().toISOString().split("T")[0],
+    });
+
+    setShowForm(false);
+  };
+
   return (
     <DashboardLayout>
+      {/* Header */}
       <div className="mb-10 flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
           <p className="mb-2 text-sm font-medium text-emerald-400">
@@ -19,12 +56,148 @@ function Transactions() {
           </p>
         </div>
 
-        <button className="rounded-xl bg-emerald-500 px-5 py-3 text-sm font-semibold text-gray-950 transition hover:bg-emerald-400">
-          Add Transaction
+        <button
+          onClick={() => setShowForm(!showForm)}
+          className="rounded-xl bg-emerald-500 px-5 py-3 text-sm font-semibold text-gray-950 transition hover:bg-emerald-400"
+        >
+          {showForm ? "Close Form" : "Add Transaction"}
         </button>
       </div>
 
-      {/* Transaction Summary */}
+      {/* Add Transaction Form */}
+      {showForm && (
+        <div className="mb-8 rounded-2xl border border-gray-800 bg-gray-900 p-6">
+          <h2 className="mb-6 text-xl font-semibold">
+            New Transaction
+          </h2>
+
+          <form onSubmit={handleSubmit} className="space-y-5">
+            <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+              <div>
+                <label className="mb-2 block text-sm text-gray-400">
+                  Transaction Title
+                </label>
+
+                <input
+                  type="text"
+                  name="title"
+                  value={formData.title}
+                  onChange={handleChange}
+                  placeholder="e.g. Salary, Shopping"
+                  required
+                  className="w-full rounded-xl border border-gray-700 bg-gray-800 px-4 py-3 text-white outline-none focus:border-emerald-500"
+                />
+              </div>
+
+              <div>
+                <label className="mb-2 block text-sm text-gray-400">
+                  Amount (KES)
+                </label>
+
+                <input
+                  type="number"
+                  name="amount"
+                  value={formData.amount}
+                  onChange={handleChange}
+                  placeholder="Enter amount"
+                  min="0.01"
+                  step="0.01"
+                  required
+                  className="w-full rounded-xl border border-gray-700 bg-gray-800 px-4 py-3 text-white outline-none focus:border-emerald-500"
+                />
+              </div>
+
+              <div>
+                <label className="mb-2 block text-sm text-gray-400">
+                  Transaction Type
+                </label>
+
+                <select
+                  name="type"
+                  value={formData.type}
+                  onChange={handleChange}
+                  className="w-full rounded-xl border border-gray-700 bg-gray-800 px-4 py-3 text-white outline-none focus:border-emerald-500"
+                >
+                  <option value="INCOME">Income</option>
+                  <option value="EXPENSE">Expense</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="mb-2 block text-sm text-gray-400">
+                  Category
+                </label>
+
+                <select
+                  name="category"
+                  value={formData.category}
+                  onChange={handleChange}
+                  required
+                  className="w-full rounded-xl border border-gray-700 bg-gray-800 px-4 py-3 text-white outline-none focus:border-emerald-500"
+                >
+                  <option value="">Select category</option>
+                  <option value="Food">Food</option>
+                  <option value="Transport">Transport</option>
+                  <option value="Shopping">Shopping</option>
+                  <option value="Salary">Salary</option>
+                  <option value="Entertainment">Entertainment</option>
+                  <option value="Bills">Bills</option>
+                  <option value="Other">Other</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="mb-2 block text-sm text-gray-400">
+                  Date
+                </label>
+
+                <input
+                  type="date"
+                  name="date"
+                  value={formData.date}
+                  onChange={handleChange}
+                  required
+                  className="w-full rounded-xl border border-gray-700 bg-gray-800 px-4 py-3 text-white outline-none focus:border-emerald-500"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label className="mb-2 block text-sm text-gray-400">
+                Description (Optional)
+              </label>
+
+              <textarea
+                name="description"
+                value={formData.description}
+                onChange={handleChange}
+                rows="3"
+                placeholder="Add more details about this transaction..."
+                className="w-full rounded-xl border border-gray-700 bg-gray-800 px-4 py-3 text-white outline-none focus:border-emerald-500"
+              />
+            </div>
+
+            <div className="flex justify-end gap-3">
+              <button
+                type="button"
+                onClick={() => setShowForm(false)}
+                className="rounded-xl border border-gray-700 px-5 py-3 text-sm text-gray-300 transition hover:bg-gray-800"
+              >
+                Cancel
+              </button>
+
+              <button
+                type="submit"
+                className="rounded-xl bg-emerald-500 px-5 py-3 text-sm font-semibold text-gray-950 transition hover:bg-emerald-400"
+              >
+                Save Transaction
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {/* Summary Cards */}
       <div className="mb-8 grid grid-cols-1 gap-5 sm:grid-cols-3">
         {[
           { title: "Total Income", amount: "KES 0.00" },
