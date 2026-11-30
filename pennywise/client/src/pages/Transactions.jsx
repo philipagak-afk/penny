@@ -1,9 +1,14 @@
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import DashboardLayout from "../components/DashboardLayout";
+import api from "../services/api";
 
 function Transactions() {
   const [showForm, setShowForm] = useState(false);
+  const [transactions, setTransactions] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
 
   const [formData, setFormData] = useState({
     title: "",
@@ -14,6 +19,29 @@ function Transactions() {
     date: new Date().toISOString().split("T")[0],
   });
 
+  // Load transactions from the backend
+  const fetchTransactions = async () => {
+    try {
+      setError("");
+
+      const response = await api.get("/transactions");
+
+      setTransactions(response.data.transactions);
+    } catch (err) {
+      setError(
+        err.response?.data?.message ||
+          "Unable to load transactions."
+      );
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchTransactions();
+  }, []);
+
+  // Update form fields
   const handleChange = (e) => {
     setFormData({
       ...formData,
@@ -21,22 +49,60 @@ function Transactions() {
     });
   };
 
-  const handleSubmit = (e) => {
+  // Save transaction to PostgreSQL
+  const handleSubmit = async (e) => {
     e.preventDefault();
 
-    console.log("Transaction details:", formData);
+    setSaving(true);
+    setError("");
 
-    setFormData({
-      title: "",
-      amount: "",
-      type: "EXPENSE",
-      category: "",
-      description: "",
-      date: new Date().toISOString().split("T")[0],
-    });
+    try {
+      const response = await api.post("/transactions", {
+        ...formData,
+        amount: Number(formData.amount),
+      });
 
-    setShowForm(false);
+      setTransactions((previous) => [
+        response.data.transaction,
+        ...previous,
+      ]);
+
+      setFormData({
+        title: "",
+        amount: "",
+        type: "EXPENSE",
+        category: "",
+        description: "",
+        date: new Date().toISOString().split("T")[0],
+      });
+
+      setShowForm(false);
+    } catch (err) {
+      setError(
+        err.response?.data?.message ||
+          "Unable to save transaction."
+      );
+    } finally {
+      setSaving(false);
+    }
   };
+
+  // Calculate financial summaries
+  const income = transactions
+    .filter((item) => item.type === "INCOME")
+    .reduce((total, item) => total + Number(item.amount), 0);
+
+  const expenses = transactions
+    .filter((item) => item.type === "EXPENSE")
+    .reduce((total, item) => total + Number(item.amount), 0);
+
+  const balance = income - expenses;
+
+  const formatCurrency = (amount) =>
+    new Intl.NumberFormat("en-KE", {
+      style: "currency",
+      currency: "KES",
+    }).format(amount);
 
   return (
     <DashboardLayout>
@@ -63,6 +129,13 @@ function Transactions() {
           {showForm ? "Close Form" : "Add Transaction"}
         </button>
       </div>
+
+      {/* Error Message */}
+      {error && (
+        <div className="mb-6 rounded-xl border border-red-500/20 bg-red-500/10 p-4 text-sm text-red-400">
+          {error}
+        </div>
+      )}
 
       {/* Add Transaction Form */}
       {showForm && (
@@ -172,7 +245,7 @@ function Transactions() {
                 value={formData.description}
                 onChange={handleChange}
                 rows="3"
-                placeholder="Add more details about this transaction..."
+                placeholder="Add more details..."
                 className="w-full rounded-xl border border-gray-700 bg-gray-800 px-4 py-3 text-white outline-none focus:border-emerald-500"
               />
             </div>
@@ -188,9 +261,10 @@ function Transactions() {
 
               <button
                 type="submit"
-                className="rounded-xl bg-emerald-500 px-5 py-3 text-sm font-semibold text-gray-950 transition hover:bg-emerald-400"
+                disabled={saving}
+                className="rounded-xl bg-emerald-500 px-5 py-3 text-sm font-semibold text-gray-950 transition hover:bg-emerald-400 disabled:opacity-50"
               >
-                Save Transaction
+                {saving ? "Saving..." : "Save Transaction"}
               </button>
             </div>
           </form>
@@ -200,16 +274,31 @@ function Transactions() {
       {/* Summary Cards */}
       <div className="mb-8 grid grid-cols-1 gap-5 sm:grid-cols-3">
         {[
-          { title: "Total Income", amount: "KES 0.00" },
-          { title: "Total Expenses", amount: "KES 0.00" },
-          { title: "Net Balance", amount: "KES 0.00" },
+          {
+            title: "Total Income",
+            amount: income,
+            color: "text-emerald-400",
+          },
+          {
+            title: "Total Expenses",
+            amount: expenses,
+            color: "text-red-400",
+          },
+          {
+            title: "Net Balance",
+            amount: balance,
+            color: "text-white",
+          },
         ].map((item) => (
           <div
             key={item.title}
             className="rounded-2xl border border-gray-800 bg-gray-900 p-6"
           >
             <p className="text-sm text-gray-400">{item.title}</p>
-            <h2 className="mt-4 text-2xl font-bold">{item.amount}</h2>
+
+            <h2 className={`mt-4 text-2xl font-bold ${item.color}`}>
+              {formatCurrency(item.amount)}
+            </h2>
           </div>
         ))}
       </div>
@@ -239,14 +328,55 @@ function Transactions() {
             </thead>
 
             <tbody>
-              <tr>
-                <td
-                  colSpan="5"
-                  className="px-4 py-16 text-center text-sm text-gray-500"
-                >
-                  No transactions recorded yet.
-                </td>
-              </tr>
+              {loading ? (
+                <tr>
+                  <td colSpan="5" className="py-16 text-center text-gray-500">
+                    Loading transactions...
+                  </td>
+                </tr>
+              ) : transactions.length === 0 ? (
+                <tr>
+                  <td colSpan="5" className="py-16 text-center text-gray-500">
+                    No transactions recorded yet.
+                  </td>
+                </tr>
+              ) : (
+                transactions.map((transaction) => (
+                  <tr
+                    key={transaction.id}
+                    className="border-b border-gray-800/70 last:border-0"
+                  >
+                    <td className="px-4 py-5 font-medium">
+                      {transaction.title}
+                    </td>
+
+                    <td className="px-4 py-5 text-gray-400">
+                      {transaction.category?.name}
+                    </td>
+
+                    <td className="px-4 py-5 text-gray-400">
+                      {new Date(transaction.date).toLocaleDateString()}
+                    </td>
+
+                    <td className="px-4 py-5">
+                      <span
+                        className={
+                          transaction.type === "INCOME"
+                            ? "text-emerald-400"
+                            : "text-red-400"
+                        }
+                      >
+                        {transaction.type}
+                      </span>
+                    </td>
+
+                    <td className="px-4 py-5 text-right font-semibold">
+                      {transaction.type === "INCOME" ? "+" : "-"}
+                      {formatCurrency(Number(transaction.amount))}
+                    </td>
+                  </tr>
+                ))
+              )}
             </tbody>
           </table>
         </div>
