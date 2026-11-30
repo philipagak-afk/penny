@@ -8,16 +8,20 @@ function Transactions() {
   const [transactions, setTransactions] = useState([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [deletingId, setDeletingId] = useState(null);
+  const [editingId, setEditingId] = useState(null);
   const [error, setError] = useState("");
 
-  const [formData, setFormData] = useState({
+  const initialFormData = {
     title: "",
     amount: "",
     type: "EXPENSE",
     category: "",
     description: "",
     date: new Date().toISOString().split("T")[0],
-  });
+  };
+
+  const [formData, setFormData] = useState(initialFormData);
 
   // Load transactions from the backend
   const fetchTransactions = async () => {
@@ -49,33 +53,78 @@ function Transactions() {
     });
   };
 
-  // Save transaction to PostgreSQL
+  // Open the form for a new transaction
+  const openNewForm = () => {
+    setEditingId(null);
+    setFormData(initialFormData);
+    setShowForm(true);
+    setError("");
+  };
+
+  // Load an existing transaction into the form
+  const handleEdit = (transaction) => {
+    setEditingId(transaction.id);
+
+    setFormData({
+      title: transaction.title,
+      amount: String(transaction.amount),
+      type: transaction.type,
+      category: transaction.category?.name || "",
+      description: transaction.description || "",
+      date: new Date(transaction.date).toISOString().split("T")[0],
+    });
+
+    setShowForm(true);
+    setError("");
+
+    window.scrollTo({
+      top: 0,
+      behavior: "smooth",
+    });
+  };
+
+  // Cancel adding or editing
+  const handleCancel = () => {
+    setShowForm(false);
+    setEditingId(null);
+    setFormData(initialFormData);
+    setError("");
+  };
+
+  // Create or update a transaction
   const handleSubmit = async (e) => {
     e.preventDefault();
 
     setSaving(true);
     setError("");
 
+    const transactionData = {
+      ...formData,
+      amount: Number(formData.amount),
+    };
+
     try {
-      const response = await api.post("/transactions", {
-        ...formData,
-        amount: Number(formData.amount),
-      });
+      if (editingId !== null) {
+        await api.put(
+          `/transactions/${editingId}`,
+          transactionData
+        );
 
-      setTransactions((previous) => [
-        response.data.transaction,
-        ...previous,
-      ]);
+        await fetchTransactions();
+      } else {
+        const response = await api.post(
+          "/transactions",
+          transactionData
+        );
 
-      setFormData({
-        title: "",
-        amount: "",
-        type: "EXPENSE",
-        category: "",
-        description: "",
-        date: new Date().toISOString().split("T")[0],
-      });
+        setTransactions((previous) => [
+          response.data.transaction,
+          ...previous,
+        ]);
+      }
 
+      setFormData(initialFormData);
+      setEditingId(null);
       setShowForm(false);
     } catch (err) {
       setError(
@@ -84,6 +133,37 @@ function Transactions() {
       );
     } finally {
       setSaving(false);
+    }
+  };
+
+  // Delete a transaction
+  const handleDelete = async (id) => {
+    const confirmed = window.confirm(
+      "Are you sure you want to delete this transaction?"
+    );
+
+    if (!confirmed) return;
+
+    setDeletingId(id);
+    setError("");
+
+    try {
+      await api.delete(`/transactions/${id}`);
+
+      setTransactions((previous) =>
+        previous.filter((transaction) => transaction.id !== id)
+      );
+
+      if (editingId === id) {
+        handleCancel();
+      }
+    } catch (err) {
+      setError(
+        err.response?.data?.message ||
+          "Unable to delete transaction."
+      );
+    } finally {
+      setDeletingId(null);
     }
   };
 
@@ -123,7 +203,7 @@ function Transactions() {
         </div>
 
         <button
-          onClick={() => setShowForm(!showForm)}
+          onClick={showForm ? handleCancel : openNewForm}
           className="rounded-xl bg-emerald-500 px-5 py-3 text-sm font-semibold text-gray-950 transition hover:bg-emerald-400"
         >
           {showForm ? "Close Form" : "Add Transaction"}
@@ -137,11 +217,11 @@ function Transactions() {
         </div>
       )}
 
-      {/* Add Transaction Form */}
+      {/* Transaction Form */}
       {showForm && (
         <div className="mb-8 rounded-2xl border border-gray-800 bg-gray-900 p-6">
           <h2 className="mb-6 text-xl font-semibold">
-            New Transaction
+            {editingId !== null ? "Edit Transaction" : "New Transaction"}
           </h2>
 
           <form onSubmit={handleSubmit} className="space-y-5">
@@ -253,7 +333,7 @@ function Transactions() {
             <div className="flex justify-end gap-3">
               <button
                 type="button"
-                onClick={() => setShowForm(false)}
+                onClick={handleCancel}
                 className="rounded-xl border border-gray-700 px-5 py-3 text-sm text-gray-300 transition hover:bg-gray-800"
               >
                 Cancel
@@ -264,7 +344,11 @@ function Transactions() {
                 disabled={saving}
                 className="rounded-xl bg-emerald-500 px-5 py-3 text-sm font-semibold text-gray-950 transition hover:bg-emerald-400 disabled:opacity-50"
               >
-                {saving ? "Saving..." : "Save Transaction"}
+                {saving
+                  ? "Saving..."
+                  : editingId !== null
+                    ? "Update Transaction"
+                    : "Save Transaction"}
               </button>
             </div>
           </form>
@@ -324,19 +408,20 @@ function Transactions() {
                 <th className="px-4 py-4">Date</th>
                 <th className="px-4 py-4">Type</th>
                 <th className="px-4 py-4 text-right">Amount</th>
+                <th className="px-4 py-4 text-right">Actions</th>
               </tr>
             </thead>
 
             <tbody>
               {loading ? (
                 <tr>
-                  <td colSpan="5" className="py-16 text-center text-gray-500">
+                  <td colSpan="6" className="py-16 text-center text-gray-500">
                     Loading transactions...
                   </td>
                 </tr>
               ) : transactions.length === 0 ? (
                 <tr>
-                  <td colSpan="5" className="py-16 text-center text-gray-500">
+                  <td colSpan="6" className="py-16 text-center text-gray-500">
                     No transactions recorded yet.
                   </td>
                 </tr>
@@ -371,8 +456,32 @@ function Transactions() {
                     </td>
 
                     <td className="px-4 py-5 text-right font-semibold">
-                      {transaction.type === "INCOME" ? "+" : "-"}
-                      {formatCurrency(Number(transaction.amount))}
+                      <span>
+                        {transaction.type === "INCOME" ? "+" : "-"}
+                        {formatCurrency(Number(transaction.amount))}
+                      </span>
+                    </td>
+
+                    <td className="px-4 py-5">
+                      <div className="flex justify-end gap-3">
+                        <button
+                          onClick={() => handleEdit(transaction)}
+                          disabled={deletingId === transaction.id}
+                          className="text-sm font-medium text-emerald-400 transition hover:text-emerald-300 disabled:opacity-50"
+                        >
+                          Edit
+                        </button>
+
+                        <button
+                          onClick={() => handleDelete(transaction.id)}
+                          disabled={deletingId === transaction.id}
+                          className="text-sm font-medium text-red-400 transition hover:text-red-300 disabled:opacity-50"
+                        >
+                          {deletingId === transaction.id
+                            ? "Deleting..."
+                            : "Delete"}
+                        </button>
+                      </div>
                     </td>
                   </tr>
                 ))
