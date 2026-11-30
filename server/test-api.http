@@ -27,3 +27,14 @@ GET http://localhost:5000/api/protected
 GET http://localhost:5000/api/auth/me
 Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VySWQiOjEsImlhdCI6MTc5NTk2ODgyMiwiZXhwIjoxNzk2MDU1MjIyfQ.DnUx4tsLfesGuWeiukKCwfdRo0LaYg4ZQdoWNacaflA
 
+### Create a budget
+POST http://localhost:5000/api/budgets
+Content-Type: application/json
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VySWQiOjEsImlhdCI6MTc5NjA1Nzc1NCwiZXhwIjoxNzk2MTQ0MTU0fQ.-2MLU4H6JrT9k1l06FXZmxlmBg_dj1c3PitNaIzKbwg
+
+{
+  "amount": 10000,
+  "category": "Food",
+  "month": 11,
+  "year": 2026
+}
