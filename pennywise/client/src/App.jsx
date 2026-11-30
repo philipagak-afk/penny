@@ -9,17 +9,9 @@ import {
 import Login from "./pages/Login";
 import Register from "./pages/Register";
 import ProtectedRoute from "./components/ProtectedRoute";
+import Dashboard from "./pages/Dashboard";
 
-function Dashboard() {
-  return (
-    <div className="min-h-screen bg-gray-950 p-10 text-white">
-      <h1 className="text-3xl font-bold">PennyWise Dashboard</h1>
-      <p className="mt-3 text-gray-400">
-        Welcome to your personal finance dashboard.
-      </p>
-    </div>
-  );
-}
+
 
 function App() {
   return (
