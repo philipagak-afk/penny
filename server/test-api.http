@@ -30,7 +30,7 @@ Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VySWQiOjEsImlhd
 ### Create a budget
 POST http://localhost:5000/api/budgets
 Content-Type: application/json
-Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VySWQiOjEsImlhdCI6MTc5NjA1Nzc1NCwiZXhwIjoxNzk2MTQ0MTU0fQ.-2MLU4H6JrT9k1l06FXZmxlmBg_dj1c3PitNaIzKbwg
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VySWQiOjEsImlhdCI6MTc5NjE0NTk2OSwiZXhwIjoxNzk2MjMyMzY5fQ.MXcIwc3vh4_CtfOKUi8DzRNLI1z_ayJdrQvonPuYjko
 
 {
   "amount": 10000,
@@ -38,3 +38,7 @@ Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VySWQiOjEsImlhd
   "month": 11,
   "year": 2026
 }
+
+### Get all budgets
+GET http://localhost:5000/api/budgets
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VySWQiOjEsImlhdCI6MTc5NjE0NjA3NSwiZXhwIjoxNzk2MjMyNDc1fQ.W8UiA9ktXbdQesCjAaqzQaxZ6KcWfkRUGibgjV6Dh5w
