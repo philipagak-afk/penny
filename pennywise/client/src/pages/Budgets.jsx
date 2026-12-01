@@ -12,6 +12,8 @@ function Budgets() {
   const [showForm, setShowForm] = useState(false);
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState("");
+  const [editingBudget, setEditingBudget] = useState(null);
+  const [deletingId, setDeletingId] = useState(null);
 
   const [formData, setFormData] = useState({
     amount: "",
@@ -45,16 +47,15 @@ function Budgets() {
     fetchData();
   }, []);
 
-  // Format Kenyan Shillings
-  const formatCurrency = (amount) => {
-    return new Intl.NumberFormat("en-KE", {
+  // Format currency
+  const formatCurrency = (amount) =>
+    new Intl.NumberFormat("en-KE", {
       style: "currency",
       currency: "KES",
       maximumFractionDigits: 0,
     }).format(Number(amount) || 0);
-  };
 
-  // Calculate spending for a particular budget
+  // Calculate spending for a budget
   const getBudgetSpending = (budget) => {
     return transactions
       .filter((transaction) => {
@@ -75,50 +76,110 @@ function Budgets() {
       );
   };
 
-  // Create a budget
-  const handleCreateBudget = async (e) => {
+  // Reset form
+  const resetForm = () => {
+    setFormData({
+      amount: "",
+      category: "",
+      month: new Date().getMonth() + 1,
+      year: new Date().getFullYear(),
+    });
+
+    setEditingBudget(null);
+    setFormError("");
+    setShowForm(false);
+  };
+
+  // Open form for editing
+  const handleEdit = (budget) => {
+    setEditingBudget(budget.id);
+
+    setFormData({
+      amount: budget.amount,
+      category: budget.category,
+      month: budget.month,
+      year: budget.year,
+    });
+
+    setFormError("");
+    setShowForm(true);
+
+    window.scrollTo({
+      top: 0,
+      behavior: "smooth",
+    });
+  };
+
+  // Create or update budget
+  const handleSubmit = async (e) => {
     e.preventDefault();
     setFormError("");
+
+    if (!formData.category.trim()) {
+      setFormError("Please enter a category.");
+      return;
+    }
 
     if (Number(formData.amount) <= 0) {
       setFormError("Budget amount must be greater than zero.");
       return;
     }
 
+    const budgetData = {
+      amount: Number(formData.amount),
+      category: formData.category.trim(),
+      month: Number(formData.month),
+      year: Number(formData.year),
+    };
+
     try {
       setSaving(true);
 
-      const response = await api.post("/budgets", {
-        amount: Number(formData.amount),
-        category: formData.category.trim(),
-        month: Number(formData.month),
-        year: Number(formData.year),
-      });
+      if (editingBudget) {
+        await api.put(`/budgets/${editingBudget}`, budgetData);
+      } else {
+        await api.post("/budgets", budgetData);
+      }
 
-      setBudgets((previous) => [
-        ...previous,
-        response.data.budget,
-      ]);
-
-      setFormData({
-        amount: "",
-        category: "",
-        month: new Date().getMonth() + 1,
-        year: new Date().getFullYear(),
-      });
-
-      setShowForm(false);
+      await fetchData();
+      resetForm();
     } catch (error) {
       setFormError(
         error.response?.data?.message ||
-          "Failed to create budget. Please try again."
+          "Something went wrong. Please try again."
       );
     } finally {
       setSaving(false);
     }
   };
 
-  // Calculate overall statistics
+  // Delete budget
+  const handleDelete = async (id) => {
+    const confirmed = window.confirm(
+      "Are you sure you want to delete this budget?"
+    );
+
+    if (!confirmed) return;
+
+    try {
+      setDeletingId(id);
+
+      await api.delete(`/budgets/${id}`);
+
+      setBudgets((previous) =>
+        previous.filter((budget) => budget.id !== id)
+      );
+    } catch (error) {
+      alert(
+        error.response?.data?.message ||
+          "Failed to delete budget. Please try again."
+      );
+    } finally {
+      setDeletingId(null);
+    }
+  };
+
+  // Summary calculations
   const totalBudget = budgets.reduce(
     (total, budget) => total + Number(budget.amount),
     0
@@ -141,13 +202,12 @@ function Budgets() {
     <DashboardLayout>
       <div className="space-y-8">
 
-        {/* Page heading */}
+        {/* Heading */}
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <h1 className="text-3xl font-bold tracking-tight">
               Budgets
             </h1>
-
             <p className="mt-2 text-gray-400">
               Set spending limits and stay in control of your money.
             </p>
@@ -155,8 +215,13 @@ function Budgets() {
 
           <button
             onClick={() => {
-              setShowForm(!showForm);
-              setFormError("");
+              if (showForm) {
+                resetForm();
+              } else {
+                setEditingBudget(null);
+                setFormError("");
+                setShowForm(true);
+              }
             }}
             className="rounded-xl bg-emerald-500 px-5 py-3 text-sm font-semibold text-gray-950 transition hover:bg-emerald-400"
           >
@@ -164,14 +229,14 @@ function Budgets() {
           </button>
         </div>
 
-        {/* Create budget form */}
+        {/* Create and edit form */}
         {showForm && (
           <form
-            onSubmit={handleCreateBudget}
+            onSubmit={handleSubmit}
             className="space-y-5 rounded-2xl border border-gray-800 bg-gray-900 p-6"
           >
             <h2 className="text-xl font-semibold">
-              Create a Budget
+              {editingBudget ? "Edit Budget" : "Create a Budget"}
             </h2>
 
             {formError && (
@@ -181,12 +246,10 @@ function Budgets() {
             )}
 
             <div className="grid gap-5 sm:grid-cols-2">
-
               <div>
                 <label className="mb-2 block text-sm text-gray-400">
                   Category
                 </label>
-
                 <input
                   type="text"
                   required
@@ -206,7 +269,6 @@ function Budgets() {
                 <label className="mb-2 block text-sm text-gray-400">
                   Budget Amount (KES)
                 </label>
-
                 <input
                   type="number"
                   min="0.01"
@@ -228,7 +290,6 @@ function Budgets() {
                 <label className="mb-2 block text-sm text-gray-400">
                   Month
                 </label>
-
                 <select
                   value={formData.month}
                   onChange={(e) =>
@@ -253,7 +314,6 @@ function Budgets() {
                 <label className="mb-2 block text-sm text-gray-400">
                   Year
                 </label>
-
                 <input
                   type="number"
                   min="2000"
@@ -269,22 +329,34 @@ function Budgets() {
                   className="w-full rounded-xl border border-gray-700 bg-gray-950 px-4 py-3 text-white outline-none focus:border-emerald-500"
                 />
               </div>
-
             </div>
 
-            <button
-              type="submit"
-              disabled={saving}
-              className="rounded-xl bg-emerald-500 px-6 py-3 font-semibold text-gray-950 transition hover:bg-emerald-400 disabled:opacity-50"
-            >
-              {saving ? "Saving..." : "Save Budget"}
-            </button>
+            <div className="flex flex-wrap gap-3">
+              <button
+                type="submit"
+                disabled={saving}
+                className="rounded-xl bg-emerald-500 px-6 py-3 font-semibold text-gray-950 transition hover:bg-emerald-400 disabled:opacity-50"
+              >
+                {saving
+                  ? "Saving..."
+                  : editingBudget
+                    ? "Update Budget"
+                    : "Save Budget"}
+              </button>
+
+              <button
+                type="button"
+                onClick={resetForm}
+                className="rounded-xl border border-gray-700 px-6 py-3 font-semibold text-gray-300 transition hover:bg-gray-800"
+              >
+                Cancel
+              </button>
+            </div>
           </form>
         )}
 
-        {/* Budget summary */}
+        {/* Summary cards */}
         <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
-
           <div className="rounded-2xl border border-gray-800 bg-gray-900 p-6">
             <p className="text-sm text-gray-400">Total Budgets</p>
             <h2 className="mt-3 text-2xl font-bold">
@@ -318,19 +390,14 @@ function Budgets() {
               {currentMonthBudgets.length}
             </h2>
           </div>
-
         </div>
 
         {/* Budget list */}
         <div className="rounded-2xl border border-gray-800 bg-gray-900 p-6">
-          <h2 className="text-xl font-semibold">
-            Your Budgets
-          </h2>
+          <h2 className="text-xl font-semibold">Your Budgets</h2>
 
           {loading ? (
-            <p className="mt-6 text-gray-400">
-              Loading budgets...
-            </p>
+            <p className="mt-6 text-gray-400">Loading budgets...</p>
           ) : error ? (
             <p className="mt-6 text-red-400">{error}</p>
           ) : budgets.length === 0 ? (
@@ -352,12 +419,11 @@ function Budgets() {
                     key={budget.id}
                     className="rounded-xl border border-gray-800 bg-gray-950 p-5"
                   >
-                    <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                    <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                       <div>
                         <h3 className="font-semibold">
                           {budget.category}
                         </h3>
-
                         <p className="mt-1 text-sm text-gray-500">
                           {new Date(
                             budget.year,
@@ -408,7 +474,6 @@ function Budgets() {
                         <span className="text-gray-400">
                           Spending progress
                         </span>
-
                         <span className={
                           progress >= 100
                             ? "text-red-400"
@@ -432,13 +497,31 @@ function Budgets() {
                       </div>
                     </div>
 
+                    {/* Edit and delete buttons */}
+                    <div className="mt-5 flex gap-3 border-t border-gray-800 pt-4">
+                      <button
+                        onClick={() => handleEdit(budget)}
+                        className="rounded-lg border border-gray-700 px-4 py-2 text-sm font-medium text-gray-300 transition hover:border-emerald-500 hover:text-emerald-400"
+                      >
+                        Edit
+                      </button>
+
+                      <button
+                        onClick={() => handleDelete(budget.id)}
+                        disabled={deletingId === budget.id}
+                        className="rounded-lg border border-red-500/30 px-4 py-2 text-sm font-medium text-red-400 transition hover:bg-red-500/10 disabled:opacity-50"
+                      >
+                        {deletingId === budget.id
+                          ? "Deleting..."
+                          : "Delete"}
+                      </button>
+                    </div>
                   </div>
                 );
               })}
             </div>
           )}
         </div>
-
       </div>
     </DashboardLayout>
   );
