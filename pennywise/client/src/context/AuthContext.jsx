@@ -67,6 +67,20 @@ export const AuthProvider = ({ children }) => {
     return response.data;
   };
 
+  // Update currency preference
+  const updateCurrency = async (currency) => {
+    const response = await api.put("/auth/currency", {
+      currency,
+    });
+
+    setUser((currentUser) => ({
+      ...currentUser,
+      ...response.data.user,
+    }));
+
+    return response.data;
+  };
+
   // Log out the current user
   const logout = () => {
     localStorage.removeItem("token");
@@ -82,6 +96,7 @@ export const AuthProvider = ({ children }) => {
         login,
         logout,
         updateProfile,
+        updateCurrency,
       }}
     >
       {children}

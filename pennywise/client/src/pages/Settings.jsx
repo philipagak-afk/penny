@@ -4,8 +4,15 @@ import DashboardLayout from "../components/DashboardLayout";
 import { useAuth } from "../context/AuthContext";
 import api from "../services/api";
 
+const currencies = [
+  { code: "KES", name: "Kenyan Shilling", symbol: "KSh" },
+  { code: "USD", name: "US Dollar", symbol: "$" },
+  { code: "EUR", name: "Euro", symbol: "€" },
+  { code: "GBP", name: "British Pound", symbol: "£" },
+];
+
 const Settings = () => {
-  const { user, updateProfile } = useAuth();
+  const { user, updateProfile, updateCurrency } = useAuth();
 
   const [formData, setFormData] = useState({
     name: "",
@@ -18,10 +25,15 @@ const Settings = () => {
     confirmPassword: "",
   });
 
+  const [selectedCurrency, setSelectedCurrency] = useState(
+    user?.currency || "KES"
+  );
+
   const [showPasswords, setShowPasswords] = useState(false);
 
   const [saving, setSaving] = useState(false);
   const [changingPassword, setChangingPassword] = useState(false);
+  const [savingCurrency, setSavingCurrency] = useState(false);
 
   const [success, setSuccess] = useState("");
   const [error, setError] = useState("");
@@ -29,12 +41,17 @@ const Settings = () => {
   const [passwordSuccess, setPasswordSuccess] = useState("");
   const [passwordError, setPasswordError] = useState("");
 
+  const [currencySuccess, setCurrencySuccess] = useState("");
+  const [currencyError, setCurrencyError] = useState("");
+
   useEffect(() => {
     if (user) {
       setFormData({
         name: user.name || "",
         email: user.email || "",
       });
+
+      setSelectedCurrency(user.currency || "KES");
     }
   }, [user]);
 
@@ -81,6 +98,27 @@ const Settings = () => {
       );
     } finally {
       setSaving(false);
+    }
+  };
+
+  const handleCurrencySubmit = async (e) => {
+    e.preventDefault();
+
+    setSavingCurrency(true);
+    setCurrencySuccess("");
+    setCurrencyError("");
+
+    try {
+      await updateCurrency(selectedCurrency);
+
+      setCurrencySuccess("Your currency preference has been saved.");
+    } catch (err) {
+      setCurrencyError(
+        err.response?.data?.message ||
+          "Unable to update your currency. Please try again."
+      );
+    } finally {
+      setSavingCurrency(false);
     }
   };
 
@@ -151,13 +189,12 @@ const Settings = () => {
             </h1>
 
             <p className="mt-2 text-sm text-gray-400">
-              Manage your account information and security.
+              Manage your account information, preferences and security.
             </p>
           </div>
 
           {/* Profile Information */}
           <div className="mb-6 overflow-hidden rounded-2xl border border-white/10 bg-[#171a23]">
-
             <div className="border-b border-white/10 p-6">
               <div className="flex items-center gap-4">
                 <div className="flex h-14 w-14 items-center justify-center rounded-full bg-indigo-500/20 text-xl font-bold text-indigo-400">
@@ -177,7 +214,6 @@ const Settings = () => {
             </div>
 
             <form onSubmit={handleSubmit} className="space-y-6 p-6">
-
               <div>
                 <label className="mb-2 block text-sm font-medium text-gray-300">
                   Full Name
@@ -251,13 +287,78 @@ const Settings = () => {
                   {saving ? "Saving..." : "Save Changes"}
                 </button>
               </div>
+            </form>
+          </div>
 
+          {/* Currency Preferences */}
+          <div className="mb-6 overflow-hidden rounded-2xl border border-white/10 bg-[#171a23]">
+            <div className="border-b border-white/10 p-6">
+              <h2 className="text-lg font-semibold">
+                Currency Preferences
+              </h2>
+
+              <p className="mt-1 text-sm text-gray-400">
+                Choose the currency used to display your financial information.
+              </p>
+            </div>
+
+            <form onSubmit={handleCurrencySubmit} className="space-y-6 p-6">
+              <div>
+                <label className="mb-2 block text-sm font-medium text-gray-300">
+                  Display Currency
+                </label>
+
+                <select
+                  value={selectedCurrency}
+                  onChange={(e) => {
+                    setSelectedCurrency(e.target.value);
+                    setCurrencySuccess("");
+                    setCurrencyError("");
+                  }}
+                  className="w-full rounded-xl border border-white/10 bg-[#10131b] px-4 py-3 text-white outline-none transition focus:border-indigo-500"
+                >
+                  {currencies.map((currency) => (
+                    <option key={currency.code} value={currency.code}>
+                      {currency.code} - {currency.name} ({currency.symbol})
+                    </option>
+                  ))}
+                </select>
+
+                <p className="mt-2 text-xs text-gray-500">
+                  Changing this setting only changes the currency label.
+                  Existing transaction amounts will not be converted.
+                </p>
+              </div>
+
+              {currencySuccess && (
+                <div className="rounded-xl border border-green-500/20 bg-green-500/10 p-4 text-sm text-green-400">
+                  {currencySuccess}
+                </div>
+              )}
+
+              {currencyError && (
+                <div className="rounded-xl border border-red-500/20 bg-red-500/10 p-4 text-sm text-red-400">
+                  {currencyError}
+                </div>
+              )}
+
+              <div className="flex justify-end border-t border-white/10 pt-6">
+                <button
+                  type="submit"
+                  disabled={
+                    savingCurrency ||
+                    selectedCurrency === (user?.currency || "KES")
+                  }
+                  className="rounded-xl bg-indigo-500 px-6 py-3 text-sm font-semibold text-white transition hover:bg-indigo-600 disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  {savingCurrency ? "Saving..." : "Save Currency"}
+                </button>
+              </div>
             </form>
           </div>
 
           {/* Security Section */}
           <div className="overflow-hidden rounded-2xl border border-white/10 bg-[#171a23]">
-
             <div className="border-b border-white/10 p-6">
               <div>
                 <h2 className="text-lg font-semibold">
@@ -271,7 +372,6 @@ const Settings = () => {
             </div>
 
             <form onSubmit={handlePasswordSubmit} className="space-y-6 p-6">
-
               <div>
                 <label className="mb-2 block text-sm font-medium text-gray-300">
                   Current Password
@@ -353,7 +453,6 @@ const Settings = () => {
                   {changingPassword ? "Updating..." : "Update Password"}
                 </button>
               </div>
-
             </form>
           </div>
 

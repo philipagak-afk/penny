@@ -4,6 +4,7 @@ import { Link } from "react-router-dom";
 import DashboardLayout from "../components/DashboardLayout";
 import { useAuth } from "../context/AuthContext";
 import api from "../services/api";
+import { formatCurrency } from "../utils/currency";
 
 function Dashboard() {
   const { user } = useAuth();
@@ -17,7 +18,6 @@ function Dashboard() {
     const fetchTransactions = async () => {
       try {
         const response = await api.get("/transactions");
-
         setTransactions(response.data.transactions || []);
       } catch (err) {
         setError(
@@ -31,13 +31,6 @@ function Dashboard() {
 
     fetchTransactions();
   }, []);
-
-  // Currency formatter
-  const formatCurrency = (amount) =>
-    new Intl.NumberFormat("en-KE", {
-      style: "currency",
-      currency: "KES",
-    }).format(amount);
 
   // Calculate all-time income
   const totalIncome = transactions
@@ -74,23 +67,27 @@ function Dashboard() {
 
   const monthlyBalance = monthlyIncome - monthlyExpenses;
 
+  // Format amounts using the user's selected currency
+  const currency = user?.currency || "KES";
+  const formatAmount = (amount) => formatCurrency(amount, currency);
+
   // Summary cards
   const summaryCards = [
     {
       title: "Total Balance",
-      amount: formatCurrency(totalBalance),
+      amount: formatAmount(totalBalance),
       description: "Your current balance",
       accent: "text-white",
     },
     {
       title: "Total Income",
-      amount: formatCurrency(totalIncome),
+      amount: formatAmount(totalIncome),
       description: "Money coming in",
       accent: "text-emerald-400",
     },
     {
       title: "Total Expenses",
-      amount: formatCurrency(totalExpenses),
+      amount: formatAmount(totalExpenses),
       description: "Money going out",
       accent: "text-red-400",
     },
@@ -114,9 +111,7 @@ function Dashboard() {
 
   // Get five most recent transactions
   const recentTransactions = [...transactions]
-    .sort(
-      (a, b) => new Date(b.date) - new Date(a.date)
-    )
+    .sort((a, b) => new Date(b.date) - new Date(a.date))
     .slice(0, 5);
 
   return (
@@ -214,7 +209,7 @@ function Dashboard() {
                 </p>
 
                 <p className="text-xs text-emerald-400">
-                  {formatCurrency(monthlyIncome)}
+                  {formatAmount(monthlyIncome)}
                 </p>
               </div>
 
@@ -231,7 +226,7 @@ function Dashboard() {
                 </p>
 
                 <p className="text-xs text-red-400">
-                  {formatCurrency(monthlyExpenses)}
+                  {formatAmount(monthlyExpenses)}
                 </p>
               </div>
             </div>
@@ -253,7 +248,7 @@ function Dashboard() {
               <p className="text-sm text-gray-400">Income</p>
 
               <p className="mt-2 text-xl font-bold text-emerald-400">
-                {loading ? "Loading..." : formatCurrency(monthlyIncome)}
+                {loading ? "Loading..." : formatAmount(monthlyIncome)}
               </p>
             </div>
 
@@ -261,7 +256,7 @@ function Dashboard() {
               <p className="text-sm text-gray-400">Expenses</p>
 
               <p className="mt-2 text-xl font-bold text-red-400">
-                {loading ? "Loading..." : formatCurrency(monthlyExpenses)}
+                {loading ? "Loading..." : formatAmount(monthlyExpenses)}
               </p>
             </div>
 
@@ -269,7 +264,7 @@ function Dashboard() {
               <p className="text-sm text-gray-400">Remaining</p>
 
               <p className="mt-2 text-xl font-bold">
-                {loading ? "Loading..." : formatCurrency(monthlyBalance)}
+                {loading ? "Loading..." : formatAmount(monthlyBalance)}
               </p>
             </div>
           </div>
@@ -347,7 +342,7 @@ function Dashboard() {
                       }`}
                     >
                       {transaction.type === "INCOME" ? "+" : "-"}
-                      {formatCurrency(Number(transaction.amount))}
+                      {formatAmount(Number(transaction.amount))}
                     </td>
                   </tr>
                 ))}
