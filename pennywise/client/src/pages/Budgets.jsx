@@ -9,26 +9,39 @@ function Budgets() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
+  const [showForm, setShowForm] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [formError, setFormError] = useState("");
+
+  const [formData, setFormData] = useState({
+    amount: "",
+    category: "",
+    month: new Date().getMonth() + 1,
+    year: new Date().getFullYear(),
+  });
+
   // Fetch budgets and transactions
+  const fetchData = async () => {
+    try {
+      setError("");
+
+      const [budgetResponse, transactionResponse] =
+        await Promise.all([
+          api.get("/budgets"),
+          api.get("/transactions"),
+        ]);
+
+      setBudgets(budgetResponse.data.budgets);
+      setTransactions(transactionResponse.data.transactions);
+    } catch (error) {
+      console.error("Failed to fetch budget data:", error);
+      setError("Failed to load budget data. Please try again.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
   useEffect(() => {
-    const fetchData = async () => {
-      try {
-        const [budgetResponse, transactionResponse] =
-          await Promise.all([
-            api.get("/budgets"),
-            api.get("/transactions"),
-          ]);
-
-        setBudgets(budgetResponse.data.budgets);
-        setTransactions(transactionResponse.data.transactions);
-      } catch (error) {
-        console.error("Failed to fetch budget data:", error);
-        setError("Failed to load budget data. Please try again.");
-      } finally {
-        setLoading(false);
-      }
-    };
-
     fetchData();
   }, []);
 
@@ -38,7 +51,7 @@ function Budgets() {
       style: "currency",
       currency: "KES",
       maximumFractionDigits: 0,
-    }).format(amount);
+    }).format(Number(amount) || 0);
   };
 
   // Calculate spending for a particular budget
@@ -51,17 +64,61 @@ function Budgets() {
           transaction.type === "EXPENSE" &&
           transaction.category?.name?.trim().toLowerCase() ===
             budget.category.trim().toLowerCase() &&
-          transactionDate.getMonth() + 1 === budget.month &&
-          transactionDate.getFullYear() === budget.year
+          transactionDate.getMonth() + 1 === Number(budget.month) &&
+          transactionDate.getFullYear() === Number(budget.year)
         );
       })
       .reduce(
-        (total, transaction) => total + Number(transaction.amount),
+        (total, transaction) =>
+          total + Number(transaction.amount),
         0
       );
   };
 
-  // Calculate overall budget statistics
+  // Create a budget
+  const handleCreateBudget = async (e) => {
+    e.preventDefault();
+    setFormError("");
+
+    if (Number(formData.amount) <= 0) {
+      setFormError("Budget amount must be greater than zero.");
+      return;
+    }
+
+    try {
+      setSaving(true);
+
+      const response = await api.post("/budgets", {
+        amount: Number(formData.amount),
+        category: formData.category.trim(),
+        month: Number(formData.month),
+        year: Number(formData.year),
+      });
+
+      setBudgets((previous) => [
+        ...previous,
+        response.data.budget,
+      ]);
+
+      setFormData({
+        amount: "",
+        category: "",
+        month: new Date().getMonth() + 1,
+        year: new Date().getFullYear(),
+      });
+
+      setShowForm(false);
+    } catch (error) {
+      setFormError(
+        error.response?.data?.message ||
+          "Failed to create budget. Please try again."
+      );
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  // Calculate overall statistics
   const totalBudget = budgets.reduce(
     (total, budget) => total + Number(budget.amount),
     0
@@ -76,25 +133,158 @@ function Budgets() {
 
   const currentMonthBudgets = budgets.filter(
     (budget) =>
-      budget.month === new Date().getMonth() + 1 &&
-      budget.year === new Date().getFullYear()
+      Number(budget.month) === new Date().getMonth() + 1 &&
+      Number(budget.year) === new Date().getFullYear()
   );
 
   return (
     <DashboardLayout>
       <div className="space-y-8">
+
         {/* Page heading */}
-        <div>
-          <h1 className="text-3xl font-bold tracking-tight">
-            Budgets
-          </h1>
-          <p className="mt-2 text-gray-400">
-            Set spending limits and stay in control of your money.
-          </p>
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <h1 className="text-3xl font-bold tracking-tight">
+              Budgets
+            </h1>
+
+            <p className="mt-2 text-gray-400">
+              Set spending limits and stay in control of your money.
+            </p>
+          </div>
+
+          <button
+            onClick={() => {
+              setShowForm(!showForm);
+              setFormError("");
+            }}
+            className="rounded-xl bg-emerald-500 px-5 py-3 text-sm font-semibold text-gray-950 transition hover:bg-emerald-400"
+          >
+            {showForm ? "Cancel" : "+ Create Budget"}
+          </button>
         </div>
+
+        {/* Create budget form */}
+        {showForm && (
+          <form
+            onSubmit={handleCreateBudget}
+            className="space-y-5 rounded-2xl border border-gray-800 bg-gray-900 p-6"
+          >
+            <h2 className="text-xl font-semibold">
+              Create a Budget
+            </h2>
+
+            {formError && (
+              <p className="rounded-lg bg-red-500/10 p-3 text-sm text-red-400">
+                {formError}
+              </p>
+            )}
+
+            <div className="grid gap-5 sm:grid-cols-2">
+
+              <div>
+                <label className="mb-2 block text-sm text-gray-400">
+                  Category
+                </label>
+
+                <input
+                  type="text"
+                  required
+                  placeholder="e.g. Food"
+                  value={formData.category}
+                  onChange={(e) =>
+                    setFormData({
+                      ...formData,
+                      category: e.target.value,
+                    })
+                  }
+                  className="w-full rounded-xl border border-gray-700 bg-gray-950 px-4 py-3 text-white outline-none focus:border-emerald-500"
+                />
+              </div>
+
+              <div>
+                <label className="mb-2 block text-sm text-gray-400">
+                  Budget Amount (KES)
+                </label>
+
+                <input
+                  type="number"
+                  min="0.01"
+                  step="0.01"
+                  required
+                  placeholder="10000"
+                  value={formData.amount}
+                  onChange={(e) =>
+                    setFormData({
+                      ...formData,
+                      amount: e.target.value,
+                    })
+                  }
+                  className="w-full rounded-xl border border-gray-700 bg-gray-950 px-4 py-3 text-white outline-none focus:border-emerald-500"
+                />
+              </div>
+
+              <div>
+                <label className="mb-2 block text-sm text-gray-400">
+                  Month
+                </label>
+
+                <select
+                  value={formData.month}
+                  onChange={(e) =>
+                    setFormData({
+                      ...formData,
+                      month: e.target.value,
+                    })
+                  }
+                  className="w-full rounded-xl border border-gray-700 bg-gray-950 px-4 py-3 text-white outline-none focus:border-emerald-500"
+                >
+                  {Array.from({ length: 12 }, (_, index) => (
+                    <option key={index + 1} value={index + 1}>
+                      {new Date(2000, index).toLocaleString("en", {
+                        month: "long",
+                      })}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className="mb-2 block text-sm text-gray-400">
+                  Year
+                </label>
+
+                <input
+                  type="number"
+                  min="2000"
+                  max="2100"
+                  required
+                  value={formData.year}
+                  onChange={(e) =>
+                    setFormData({
+                      ...formData,
+                      year: e.target.value,
+                    })
+                  }
+                  className="w-full rounded-xl border border-gray-700 bg-gray-950 px-4 py-3 text-white outline-none focus:border-emerald-500"
+                />
+              </div>
+
+            </div>
+
+            <button
+              type="submit"
+              disabled={saving}
+              className="rounded-xl bg-emerald-500 px-6 py-3 font-semibold text-gray-950 transition hover:bg-emerald-400 disabled:opacity-50"
+            >
+              {saving ? "Saving..." : "Save Budget"}
+            </button>
+          </form>
+        )}
 
         {/* Budget summary */}
         <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
+
           <div className="rounded-2xl border border-gray-800 bg-gray-900 p-6">
             <p className="text-sm text-gray-400">Total Budgets</p>
             <h2 className="mt-3 text-2xl font-bold">
@@ -121,11 +311,14 @@ function Budgets() {
           </div>
 
           <div className="rounded-2xl border border-gray-800 bg-gray-900 p-6">
-            <p className="text-sm text-gray-400">Current Month Budgets</p>
+            <p className="text-sm text-gray-400">
+              Current Month Budgets
+            </p>
             <h2 className="mt-3 text-2xl font-bold">
               {currentMonthBudgets.length}
             </h2>
           </div>
+
         </div>
 
         {/* Budget list */}
@@ -150,8 +343,9 @@ function Budgets() {
             <div className="mt-6 space-y-5">
               {budgets.map((budget) => {
                 const spent = getBudgetSpending(budget);
-                const remaining = budget.amount - spent;
-                const progress = (spent / budget.amount) * 100;
+                const remaining = Number(budget.amount) - spent;
+                const progress =
+                  (spent / Number(budget.amount)) * 100;
 
                 return (
                   <div
@@ -185,7 +379,6 @@ function Budgets() {
                       </div>
                     </div>
 
-                    {/* Spending information */}
                     <div className="mt-6 grid grid-cols-2 gap-4">
                       <div>
                         <p className="text-xs text-gray-500">
@@ -210,7 +403,6 @@ function Budgets() {
                       </div>
                     </div>
 
-                    {/* Progress bar */}
                     <div className="mt-5">
                       <div className="mb-2 flex justify-between text-xs">
                         <span className="text-gray-400">
@@ -239,12 +431,14 @@ function Budgets() {
                         />
                       </div>
                     </div>
+
                   </div>
                 );
               })}
             </div>
           )}
         </div>
+
       </div>
     </DashboardLayout>
   );
