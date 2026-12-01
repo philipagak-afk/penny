@@ -42,3 +42,19 @@ Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VySWQiOjEsImlhd
 ### Get all budgets
 GET http://localhost:5000/api/budgets
 Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VySWQiOjEsImlhdCI6MTc5NjE0NjA3NSwiZXhwIjoxNzk2MjMyNDc1fQ.W8UiA9ktXbdQesCjAaqzQaxZ6KcWfkRUGibgjV6Dh5w
+
+### Update a budget
+PUT http://localhost:5000/api/budgets/1
+Content-Type: application/json
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VySWQiOjEsImlhdCI6MTc5NjE0NjQ0MywiZXhwIjoxNzk2MjMyODQzfQ.em9vE5XuSZgEui4eAsn6QX0dlg4RCVuX2q4P7QJ4J9o
+
+{
+  "amount": 15000,
+  "category": "Food",
+  "month": 11,
+  "year": 2026
+}
+
+### Delete a budget
+DELETE http://localhost:5000/api/budgets/1
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VySWQiOjEsImlhdCI6MTc5NjE0NjUxNCwiZXhwIjoxNzk2MjMyOTE0fQ.rHe20bAiCCBFMsvMvuWN0bS0ffju9GhHlKGyPM0uyc0
