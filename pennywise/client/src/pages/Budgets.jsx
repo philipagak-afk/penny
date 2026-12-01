@@ -2,8 +2,13 @@
 import { useEffect, useState } from "react";
 import DashboardLayout from "../components/DashboardLayout";
 import api from "../services/api";
+import { useAuth } from "../context/AuthContext";
+import { formatCurrency } from "../utils/currency";
 
 function Budgets() {
+  const { user } = useAuth();
+  const currency = user?.currency || "KES";
+
   const [budgets, setBudgets] = useState([]);
   const [transactions, setTransactions] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -47,13 +52,9 @@ function Budgets() {
     fetchData();
   }, []);
 
-  // Format currency
-  const formatCurrency = (amount) =>
-    new Intl.NumberFormat("en-KE", {
-      style: "currency",
-      currency: "KES",
-      maximumFractionDigits: 0,
-    }).format(Number(amount) || 0);
+  // Format amounts using the selected currency
+  const formatAmount = (amount) =>
+    formatCurrency(Number(amount) || 0, currency);
 
   // Calculate spending for a budget
   const getBudgetSpending = (budget) => {
@@ -267,7 +268,7 @@ function Budgets() {
 
               <div>
                 <label className="mb-2 block text-sm text-gray-400">
-                  Budget Amount (KES)
+                  Budget Amount ({currency})
                 </label>
                 <input
                   type="number"
@@ -360,14 +361,14 @@ function Budgets() {
           <div className="rounded-2xl border border-gray-800 bg-gray-900 p-6">
             <p className="text-sm text-gray-400">Total Budgets</p>
             <h2 className="mt-3 text-2xl font-bold">
-              {formatCurrency(totalBudget)}
+              {formatAmount(totalBudget)}
             </h2>
           </div>
 
           <div className="rounded-2xl border border-gray-800 bg-gray-900 p-6">
             <p className="text-sm text-gray-400">Total Spent</p>
             <h2 className="mt-3 text-2xl font-bold text-red-400">
-              {formatCurrency(totalSpent)}
+              {formatAmount(totalSpent)}
             </h2>
           </div>
 
@@ -378,7 +379,7 @@ function Budgets() {
                 ? "text-red-400"
                 : "text-emerald-400"
             }`}>
-              {formatCurrency(remainingBudget)}
+              {formatAmount(remainingBudget)}
             </h2>
           </div>
 
@@ -437,7 +438,7 @@ function Budgets() {
 
                       <div className="sm:text-right">
                         <p className="text-lg font-bold">
-                          {formatCurrency(budget.amount)}
+                          {formatAmount(budget.amount)}
                         </p>
                         <p className="text-xs text-gray-500">
                           Budget limit
@@ -451,7 +452,7 @@ function Budgets() {
                           Amount Spent
                         </p>
                         <p className="mt-1 font-semibold text-red-400">
-                          {formatCurrency(spent)}
+                          {formatAmount(spent)}
                         </p>
                       </div>
 
@@ -464,7 +465,7 @@ function Budgets() {
                             ? "text-red-400"
                             : "text-emerald-400"
                         }`}>
-                          {formatCurrency(remaining)}
+                          {formatAmount(remaining)}
                         </p>
                       </div>
                     </div>

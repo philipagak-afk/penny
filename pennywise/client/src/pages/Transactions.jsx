@@ -2,8 +2,13 @@
 import { useEffect, useState } from "react";
 import DashboardLayout from "../components/DashboardLayout";
 import api from "../services/api";
+import { useAuth } from "../context/AuthContext";
+import { formatCurrency } from "../utils/currency";
 
 function Transactions() {
+  const { user } = useAuth();
+  const currency = user?.currency || "KES";
+
   const [showForm, setShowForm] = useState(false);
   const [transactions, setTransactions] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -178,11 +183,9 @@ function Transactions() {
 
   const balance = income - expenses;
 
-  const formatCurrency = (amount) =>
-    new Intl.NumberFormat("en-KE", {
-      style: "currency",
-      currency: "KES",
-    }).format(amount);
+  // Format amounts using the selected currency
+  const formatAmount = (amount) =>
+    formatCurrency(amount, currency);
 
   return (
     <DashboardLayout>
@@ -244,7 +247,7 @@ function Transactions() {
 
               <div>
                 <label className="mb-2 block text-sm text-gray-400">
-                  Amount (KES)
+                  Amount ({currency})
                 </label>
 
                 <input
@@ -381,7 +384,7 @@ function Transactions() {
             <p className="text-sm text-gray-400">{item.title}</p>
 
             <h2 className={`mt-4 text-2xl font-bold ${item.color}`}>
-              {formatCurrency(item.amount)}
+              {formatAmount(item.amount)}
             </h2>
           </div>
         ))}
@@ -458,7 +461,7 @@ function Transactions() {
                     <td className="px-4 py-5 text-right font-semibold">
                       <span>
                         {transaction.type === "INCOME" ? "+" : "-"}
-                        {formatCurrency(Number(transaction.amount))}
+                        {formatAmount(Number(transaction.amount))}
                       </span>
                     </td>
 
