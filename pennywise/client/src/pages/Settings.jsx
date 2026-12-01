@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import DashboardLayout from "../components/DashboardLayout";
 import { useAuth } from "../context/AuthContext";
+import api from "../services/api";
 
 const Settings = () => {
   const { user, updateProfile } = useAuth();
@@ -11,9 +12,22 @@ const Settings = () => {
     email: "",
   });
 
+  const [passwordData, setPasswordData] = useState({
+    currentPassword: "",
+    newPassword: "",
+    confirmPassword: "",
+  });
+
+  const [showPasswords, setShowPasswords] = useState(false);
+
   const [saving, setSaving] = useState(false);
+  const [changingPassword, setChangingPassword] = useState(false);
+
   const [success, setSuccess] = useState("");
   const [error, setError] = useState("");
+
+  const [passwordSuccess, setPasswordSuccess] = useState("");
+  const [passwordError, setPasswordError] = useState("");
 
   useEffect(() => {
     if (user) {
@@ -53,6 +67,7 @@ const Settings = () => {
 
     try {
       const response = await updateProfile(formData);
+
       setFormData({
         name: response.user.name,
         email: response.user.email,
@@ -66,6 +81,57 @@ const Settings = () => {
       );
     } finally {
       setSaving(false);
+    }
+  };
+
+  const handlePasswordChange = (e) => {
+    setPasswordData({
+      ...passwordData,
+      [e.target.name]: e.target.value,
+    });
+
+    setPasswordSuccess("");
+    setPasswordError("");
+  };
+
+  const handlePasswordSubmit = async (e) => {
+    e.preventDefault();
+
+    setPasswordSuccess("");
+    setPasswordError("");
+
+    if (passwordData.newPassword.length < 8) {
+      setPasswordError("New password must contain at least 8 characters.");
+      return;
+    }
+
+    if (passwordData.newPassword !== passwordData.confirmPassword) {
+      setPasswordError("New passwords do not match.");
+      return;
+    }
+
+    setChangingPassword(true);
+
+    try {
+      const response = await api.put(
+        "/auth/change-password",
+        passwordData
+      );
+
+      setPasswordSuccess(response.data.message);
+
+      setPasswordData({
+        currentPassword: "",
+        newPassword: "",
+        confirmPassword: "",
+      });
+    } catch (err) {
+      setPasswordError(
+        err.response?.data?.message ||
+          "Unable to change password. Please try again."
+      );
+    } finally {
+      setChangingPassword(false);
     }
   };
 
@@ -85,16 +151,15 @@ const Settings = () => {
             </h1>
 
             <p className="mt-2 text-sm text-gray-400">
-              Manage your account information and preferences.
+              Manage your account information and security.
             </p>
           </div>
 
-          {/* Profile Section */}
-          <div className="overflow-hidden rounded-2xl border border-white/10 bg-[#171a23]">
+          {/* Profile Information */}
+          <div className="mb-6 overflow-hidden rounded-2xl border border-white/10 bg-[#171a23]">
 
             <div className="border-b border-white/10 p-6">
               <div className="flex items-center gap-4">
-
                 <div className="flex h-14 w-14 items-center justify-center rounded-full bg-indigo-500/20 text-xl font-bold text-indigo-400">
                   {user?.name?.charAt(0)?.toUpperCase() || "U"}
                 </div>
@@ -108,13 +173,11 @@ const Settings = () => {
                     Update your personal account details.
                   </p>
                 </div>
-
               </div>
             </div>
 
             <form onSubmit={handleSubmit} className="space-y-6 p-6">
 
-              {/* Full Name */}
               <div>
                 <label className="mb-2 block text-sm font-medium text-gray-300">
                   Full Name
@@ -125,13 +188,11 @@ const Settings = () => {
                   name="name"
                   value={formData.name}
                   onChange={handleChange}
-                  placeholder="Enter your full name"
                   required
                   className="w-full rounded-xl border border-white/10 bg-[#10131b] px-4 py-3 text-white outline-none transition focus:border-indigo-500"
                 />
               </div>
 
-              {/* Email */}
               <div>
                 <label className="mb-2 block text-sm font-medium text-gray-300">
                   Email Address
@@ -142,13 +203,11 @@ const Settings = () => {
                   name="email"
                   value={formData.email}
                   onChange={handleChange}
-                  placeholder="Enter your email address"
                   required
                   className="w-full rounded-xl border border-white/10 bg-[#10131b] px-4 py-3 text-white outline-none transition focus:border-indigo-500"
                 />
               </div>
 
-              {/* Account ID */}
               <div>
                 <label className="mb-2 block text-sm font-medium text-gray-300">
                   Account ID
@@ -162,7 +221,6 @@ const Settings = () => {
                 />
               </div>
 
-              {/* Feedback */}
               {success && (
                 <div className="rounded-xl border border-green-500/20 bg-green-500/10 p-4 text-sm text-green-400">
                   {success}
@@ -175,14 +233,12 @@ const Settings = () => {
                 </div>
               )}
 
-              {/* Buttons */}
               <div className="flex flex-wrap justify-end gap-3 border-t border-white/10 pt-6">
-
                 <button
                   type="button"
                   onClick={handleCancel}
                   disabled={saving}
-                  className="rounded-xl border border-white/10 px-5 py-3 text-sm font-medium text-gray-300 transition hover:bg-white/5 disabled:opacity-50"
+                  className="rounded-xl border border-white/10 px-5 py-3 text-sm font-medium text-gray-300 transition hover:bg-white/5"
                 >
                   Cancel
                 </button>
@@ -190,11 +246,112 @@ const Settings = () => {
                 <button
                   type="submit"
                   disabled={saving}
-                  className="rounded-xl bg-indigo-500 px-6 py-3 text-sm font-semibold text-white transition hover:bg-indigo-600 disabled:cursor-not-allowed disabled:opacity-50"
+                  className="rounded-xl bg-indigo-500 px-6 py-3 text-sm font-semibold text-white transition hover:bg-indigo-600 disabled:opacity-50"
                 >
                   {saving ? "Saving..." : "Save Changes"}
                 </button>
+              </div>
 
+            </form>
+          </div>
+
+          {/* Security Section */}
+          <div className="overflow-hidden rounded-2xl border border-white/10 bg-[#171a23]">
+
+            <div className="border-b border-white/10 p-6">
+              <div>
+                <h2 className="text-lg font-semibold">
+                  Password & Security
+                </h2>
+
+                <p className="mt-1 text-sm text-gray-400">
+                  Keep your account secure by updating your password.
+                </p>
+              </div>
+            </div>
+
+            <form onSubmit={handlePasswordSubmit} className="space-y-6 p-6">
+
+              <div>
+                <label className="mb-2 block text-sm font-medium text-gray-300">
+                  Current Password
+                </label>
+
+                <input
+                  type={showPasswords ? "text" : "password"}
+                  name="currentPassword"
+                  value={passwordData.currentPassword}
+                  onChange={handlePasswordChange}
+                  required
+                  className="w-full rounded-xl border border-white/10 bg-[#10131b] px-4 py-3 text-white outline-none transition focus:border-indigo-500"
+                />
+              </div>
+
+              <div>
+                <label className="mb-2 block text-sm font-medium text-gray-300">
+                  New Password
+                </label>
+
+                <input
+                  type={showPasswords ? "text" : "password"}
+                  name="newPassword"
+                  value={passwordData.newPassword}
+                  onChange={handlePasswordChange}
+                  minLength={8}
+                  required
+                  className="w-full rounded-xl border border-white/10 bg-[#10131b] px-4 py-3 text-white outline-none transition focus:border-indigo-500"
+                />
+
+                <p className="mt-2 text-xs text-gray-500">
+                  Use at least 8 characters.
+                </p>
+              </div>
+
+              <div>
+                <label className="mb-2 block text-sm font-medium text-gray-300">
+                  Confirm New Password
+                </label>
+
+                <input
+                  type={showPasswords ? "text" : "password"}
+                  name="confirmPassword"
+                  value={passwordData.confirmPassword}
+                  onChange={handlePasswordChange}
+                  required
+                  className="w-full rounded-xl border border-white/10 bg-[#10131b] px-4 py-3 text-white outline-none transition focus:border-indigo-500"
+                />
+              </div>
+
+              <label className="flex cursor-pointer items-center gap-2 text-sm text-gray-400">
+                <input
+                  type="checkbox"
+                  checked={showPasswords}
+                  onChange={(e) => setShowPasswords(e.target.checked)}
+                  className="accent-indigo-500"
+                />
+                Show passwords
+              </label>
+
+              {passwordSuccess && (
+                <div className="rounded-xl border border-green-500/20 bg-green-500/10 p-4 text-sm text-green-400">
+                  {passwordSuccess}
+                </div>
+              )}
+
+              {passwordError && (
+                <div className="rounded-xl border border-red-500/20 bg-red-500/10 p-4 text-sm text-red-400">
+                  {passwordError}
+                </div>
+              )}
+
+              <div className="flex justify-end border-t border-white/10 pt-6">
+                <button
+                  type="submit"
+                  disabled={changingPassword}
+                  className="rounded-xl bg-indigo-500 px-6 py-3 text-sm font-semibold text-white transition hover:bg-indigo-600 disabled:opacity-50"
+                >
+                  {changingPassword ? "Updating..." : "Update Password"}
+                </button>
               </div>
 
             </form>
@@ -202,7 +359,6 @@ const Settings = () => {
 
           {/* Account Information */}
           <div className="mt-6 rounded-2xl border border-white/10 bg-[#171a23] p-6">
-
             <h2 className="font-semibold">
               Account Information
             </h2>
@@ -213,7 +369,6 @@ const Settings = () => {
                 ? new Date(user.createdAt).toLocaleDateString()
                 : "Unknown"}.
             </p>
-
           </div>
 
         </div>

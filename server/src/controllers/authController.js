@@ -3,6 +3,8 @@ import jwt from "jsonwebtoken";
 import prisma from "../config/prisma.js";
 import bcrypt from "bcrypt";
 
+const allowedCurrencies = ["KES", "USD", "EUR", "GBP"];
+
 // Register a new user
 export const registerUser = async (req, res) => {
   try {
@@ -47,6 +49,7 @@ export const registerUser = async (req, res) => {
         id: true,
         name: true,
         email: true,
+        currency: true,
         createdAt: true,
       },
     });
@@ -114,6 +117,7 @@ export const loginUser = async (req, res) => {
         id: user.id,
         name: user.name,
         email: user.email,
+        currency: user.currency,
       },
     });
   } catch (error) {
@@ -135,6 +139,7 @@ export const getMe = async (req, res) => {
         id: true,
         name: true,
         email: true,
+        currency: true,
         createdAt: true,
       },
     });
@@ -212,6 +217,7 @@ export const updateProfile = async (req, res) => {
         id: true,
         name: true,
         email: true,
+        currency: true,
         createdAt: true,
         updatedAt: true,
       },
@@ -235,6 +241,44 @@ export const updateProfile = async (req, res) => {
     return res.status(500).json({
       success: false,
       message: "Unable to update profile",
+    });
+  }
+};
+
+// Update currency preference
+export const updateCurrency = async (req, res) => {
+  try {
+    const { currency } = req.body;
+
+    if (!allowedCurrencies.includes(currency)) {
+      return res.status(400).json({
+        success: false,
+        message: "Please select a supported currency",
+      });
+    }
+
+    const updatedUser = await prisma.user.update({
+      where: { id: req.user.userId },
+      data: { currency },
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        currency: true,
+      },
+    });
+
+    return res.status(200).json({
+      success: true,
+      message: "Currency preference updated successfully",
+      user: updatedUser,
+    });
+  } catch (error) {
+    console.error("Update currency error:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: "Unable to update currency preference",
     });
   }
 };
