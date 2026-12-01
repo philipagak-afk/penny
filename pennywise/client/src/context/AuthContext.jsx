@@ -58,6 +58,15 @@ export const AuthProvider = ({ children }) => {
     return response.data;
   };
 
+  // Update the current user's profile
+  const updateProfile = async (profileData) => {
+    const response = await api.put("/auth/profile", profileData);
+
+    setUser(response.data.user);
+
+    return response.data;
+  };
+
   // Log out the current user
   const logout = () => {
     localStorage.removeItem("token");
@@ -72,6 +81,7 @@ export const AuthProvider = ({ children }) => {
         register,
         login,
         logout,
+        updateProfile,
       }}
     >
       {children}

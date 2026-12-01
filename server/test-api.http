@@ -25,7 +25,7 @@ GET http://localhost:5000/api/protected
 
 ### Get currently logged-in user
 GET http://localhost:5000/api/auth/me
-Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VySWQiOjEsImlhdCI6MTc5NTk2ODgyMiwiZXhwIjoxNzk2MDU1MjIyfQ.DnUx4tsLfesGuWeiukKCwfdRo0LaYg4ZQdoWNacaflA
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VySWQiOjEsImlhdCI6MTc5NjE1MDgxMiwiZXhwIjoxNzk2MjM3MjEyfQ.hWEPSC-FpgWtAnOYsemaiDAaib_oS-zOBsi5nSrG9RQ
 
 ### Create a budget
 POST http://localhost:5000/api/budgets
