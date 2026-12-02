@@ -29,6 +29,16 @@ const Settings = () => {
     user?.currency || "KES"
   );
 
+  const [notificationPreferences, setNotificationPreferences] = useState({
+  budgetAlerts: user?.budgetAlerts ?? true,
+  transactionUpdates: user?.transactionUpdates ?? true,
+  monthlySummaries: user?.monthlySummaries ?? true,
+});
+
+const [savingNotifications, setSavingNotifications] = useState(false);
+const [notificationSuccess, setNotificationSuccess] = useState("");
+const [notificationError, setNotificationError] = useState("");
+
   const [showPasswords, setShowPasswords] = useState(false);
 
   const [saving, setSaving] = useState(false);
