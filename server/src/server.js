@@ -1,32 +1,46 @@
-import authMiddleware from "./middleware/authMiddleware.js";
-import authRoutes from "./routes/authRoutes.js";
-import prisma from "./config/prisma.js";
+
 import express from "express";
 import cors from "cors";
+import helmet from "helmet";
 import dotenv from "dotenv";
+
+import authMiddleware from "./middleware/authMiddleware.js";
+import authRoutes from "./routes/authRoutes.js";
 import transactionRoutes from "./routes/transactionRoutes.js";
 import budgetRoutes from "./routes/budgetRoutes.js";
+import prisma from "./config/prisma.js";
 
 dotenv.config();
 
 const app = express();
 
-app.use(cors({
-  origin: "http://localhost:5173"
-}));
+const PORT = process.env.PORT || 5000;
 
-app.use(express.json());
+const allowedOrigins = (
+  process.env.CLIENT_URL || "http://localhost:5173"
+)
+  .split(",")
+  .map((origin) => origin.trim());
+
+app.use(helmet());
+
+app.use(
+  cors({
+    origin: allowedOrigins,
+  })
+);
+
+app.use(express.json({ limit: "10kb" }));
+
 app.use("/api/auth", authRoutes);
 app.use("/api/transactions", transactionRoutes);
 app.use("/api/budgets", budgetRoutes);
-
-
 
 // Welcome route
 app.get("/", (req, res) => {
   res.json({
     message: "Welcome to PennyWise API!",
-    status: "Server is running successfully"
+    status: "Server is running successfully",
   });
 });
 
@@ -36,7 +50,7 @@ app.get("/api/test", (req, res) => {
     success: true,
     message: "React successfully connected to PennyWise backend!",
     application: "PennyWise",
-    version: "1.0.0"
+    version: "1.0.0",
   });
 });
 
@@ -48,8 +62,6 @@ app.get("/api/protected", authMiddleware, (req, res) => {
     userId: req.user.userId,
   });
 });
-
-const PORT = process.env.PORT || 5000;
 
 // Database connection test
 app.get("/api/db-test", async (req, res) => {
