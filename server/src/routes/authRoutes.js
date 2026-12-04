@@ -1,5 +1,6 @@
 
 import express from "express";
+import { rateLimit } from "express-rate-limit";
 
 import {
   registerUser,
@@ -15,8 +16,20 @@ import authMiddleware from "../middleware/authMiddleware.js";
 
 const router = express.Router();
 
-router.post("/register", registerUser);
-router.post("/login", loginUser);
+// Limit repeated login and registration attempts.
+const authLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 5,
+  standardHeaders: "draft-8",
+  legacyHeaders: false,
+  message: {
+    success: false,
+    message: "Too many attempts. Please try again in 15 minutes.",
+  },
+});
+
+router.post("/register", authLimiter, registerUser);
+router.post("/login", authLimiter, loginUser);
 
 router.get("/me", authMiddleware, getMe);
 router.put("/profile", authMiddleware, updateProfile);
