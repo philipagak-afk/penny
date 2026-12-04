@@ -63,25 +63,24 @@ app.get("/api/protected", authMiddleware, (req, res) => {
   });
 });
 
-// Database connection test
-app.get("/api/db-test", async (req, res) => {
-  try {
-    await prisma.$queryRaw`SELECT 1`;
 
-    res.json({
-      success: true,
-      message: "PennyWise database connected successfully!",
-    });
-  } catch (error) {
-    console.error("Database connection error:", error);
+// Database connection test (development only)
+if (process.env.NODE_ENV !== "production") {
+  app.get("/api/db-test", async (req, res) => {
+    try {
+      await prisma.$queryRaw`SELECT 1`;
 
-    res.status(500).json({
-      success: false,
-      message: "Database connection failed",
-    });
-  }
-});
+      res.json({
+        success: true,
+        message: "PennyWise database connected successfully!",
+      });
+    } catch (error) {
+      console.error("Database connection error:", error);
 
-app.listen(PORT, () => {
-  console.log(`PennyWise server running on port ${PORT}`);
-});
+      res.status(500).json({
+        success: false,
+        message: "Database connection failed",
+      });
+    }
+  });
+}
